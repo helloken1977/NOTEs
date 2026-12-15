@@ -226,6 +226,9 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 }
 #sync{display:block;margin:-8px auto 0;background:none;border:0;font-size:10.5px;line-height:1.2;color:var(--sub);cursor:pointer;padding:2px 4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sync.warn{color:#c0392b;font-weight:700}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.bak{position:relative;cursor:pointer}
+.dlg label.k{display:flex;align-items:center;justify-content:flex-start;gap:13px;font-size:inherit;color:var(--ink);text-align:left}
 </style>
 </head>
 <body>
@@ -903,9 +906,12 @@ function insertNode(node) {
 }
 function insertText(t) { if (!editing) mode(true); back(); outOfTitle(); const d = document.createElement('div'); d.innerHTML = lines(t.replace(/\r/g, '')); linkify(d); document.execCommand('insertHTML', false, d.innerHTML); blank(); touch(); }
 async function addMenu() {
-  const note = cur, v = await choose('読み込み', [{v:'img', t:'写真', s:'写真ライブラリ、カメラ', i:'img'}, {v:'any', t:'ファイル', s:'PDF、テキスト', i:'file'}, {v:'web', t:'WEB', s:'Webからソースを見つける', i:'web'}]);
-  if (v === 'web') return cur === note ? addWeb() : undefined;
-  if (v && cur === note) { const f = $(v === 'img' ? 'fimg' : 'fany'); f.value = ''; f.click(); }
+  /* each choice is a label around its own file input, so the picker opens from the tap itself (iPhone needs that) */
+  const note = cur, pick = (i, t, sub, acc) => `<label class="k bak">${ic(i)}<span>${t}<small>${sub}</small></span><input type="file" class="vh" tabindex="-1" multiple accept="${acc}"></label>`;
+  const d = dialog(`<h3>読み込み</h3><div class="stack">${pick('img', '写真', '写真ライブラリ、カメラ', 'image/*')}${pick('file', 'ファイル', 'PDF、テキスト', '.pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain')}<button class="k" data-v="web">${ic('web')}<span>WEB<small>Webからソースを見つける</small></span></button></div><button class="k" data-v="">閉じる</button>`);
+  d.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) d.done(b.dataset.v || undefined); });
+  d.querySelectorAll('.bak input').forEach(f => f.addEventListener('change', () => d.done([...f.files])));
+  const files = await d.result; if (files === 'web') return cur === note ? addWeb() : undefined; if (files?.length && cur === note) importFiles(files);
 }
 /* Web sources: the page cannot read other sites, so the search opens in the browser and the found addresses are pasted back */
 function webList(t) {
@@ -1162,23 +1168,27 @@ async function importBackup(obj) {
   tx.objectStore('kv').put({...obj.prefs, _t:Date.now()}, 'prefs'); tx.objectStore('kv').delete('tomb');
   await new Promise((ok, ng) => { tx.oncomplete = ok; tx.onerror = () => ng(tx.error); });
 }
-function pickBackup() {
-  return new Promise(ok => {
-    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
-    f.onchange = async () => { const x = f.files[0]; if (!x) return ok(false); try { await importBackup(JSON.parse(await x.text())); ok(true); } catch (e) { console.error(e); toast('このファイルは読み込めません。NOTEsのバックアップを選んでください。', 5000); ok(false); } };
-    f.click();
-  });
+/* iPhone opens the file picker only when the tap lands on the file input itself, so the button is a label around it */
+const bakKey = t => `<label class="k bak">${ic('file')}<span>${t}</span><input type="file" class="vh" tabindex="-1"></label>`;
+async function readBackup(file) {
+  try { const o = JSON.parse(await file.text()); if (o?.app !== 'NOTEs') throw Error('format'); return o; }
+  catch (e) { console.error(e); toast('このファイルは読み込めません。NOTEsのバックアップファイルを選んでください。', 5000); return null; }
 }
 async function dataMenu() {
-  const on = Sync.has(), opts = on ? [{v:'sync', t:'今すぐ同期', s:Sync.note(), i:'undo'}] : [{v:'login', t:'Googleドライブと同期', s:'MacやiPhoneで同じメモを使う', i:'out'}];
-  opts.push({v:'exp', t:'バックアップを書き出す', s:'すべてのメモを1つのファイルに保存', i:'dl'}, {v:'imp', t:'バックアップを読み込む', s:'今のメモはすべて置き換わります', i:'file'});
-  if (on) opts.push({v:'out', t:'Googleドライブからログアウト', s:'この端末のメモはそのまま残ります', i:'x'});
-  const v = await choose('データ', opts, on ? 'Googleドライブと同期しています。' : 'メモはこの端末の中だけに保存されています。');
+  const on = Sync.has(), row = (v, i, t, sub) => `<button class="k" data-v="${v}">${ic(i)}<span>${t}<small>${esc(sub)}</small></span></button>`;
+  const d = dialog(`<h3>データ</h3><p>${on ? 'Googleドライブと同期しています。' : 'メモはこの端末の中だけに保存されています。'}</p><div class="stack">${on ? row('sync', 'undo', '今すぐ同期', Sync.note()) : row('login', 'out', 'Googleドライブと同期', 'MacやiPhoneで同じメモを使う')}${row('exp', 'dl', 'バックアップを書き出す', 'すべてのメモを1つのファイルに保存')}${bakKey('バックアップを読み込む<small>今のメモはすべて置き換わります</small>')}${on ? row('out', 'x', 'Googleドライブからログアウト', 'この端末のメモはそのまま残ります') : ''}</div><button class="k" data-v="">閉じる</button>`);
+  d.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) d.done(b.dataset.v); });
+  d.q('.bak input').addEventListener('change', e => d.done(e.target.files[0] || ''));
+  const v = await d.result;
   if (v === 'sync') Sync.run().catch(() => {});
   if (v === 'login') Sync.login();
   if (v === 'out') Sync.logout();
   if (v === 'exp') exportBackup();
-  if (v === 'imp' && await confirmBox('バックアップを読み込みますか？', '今このアプリにあるメモは、読み込んだ内容にすべて置き換わります。同期中なら、ほかの端末にも反映されます。', '読み込む') && await pickBackup()) { const p = await local.op('kv', 'get', 'prefs'); if (p) { p._t = Date.now(); await local.op('kv', 'put', p, 'prefs'); } location.reload(); }
+  if (v instanceof File) {
+    const o = await readBackup(v); if (!o) return;
+    if (!await confirmBox('バックアップを読み込みますか？', `${o.notes.length}件のメモが入っています。今このアプリにあるメモは、すべて置き換わります。${on ? '同期中なので、ほかの端末にも反映されます。' : ''}`, '読み込む')) return;
+    try { await importBackup(o); location.reload(); } catch (e) { console.error(e); toast('読み込めませんでした', 5000); }
+  }
 }
 /* ---------- Google Drive sync: one notes.json and one file per attachment, in the app's hidden Drive folder ---------- */
 let onList = null;
@@ -1282,10 +1292,15 @@ async function start() {
     if (!got?.tabs?.length && S === local) {
       let seed = null; try { const res = await fetch('notes-backup.json', {cache:'no-store'}); if (res.ok) seed = await res.json(); } catch {}
       if (seed) { await importBackup(seed); return location.reload(); }
-      const d = dialog(`<h3>NOTEsへようこそ</h3><p>ほかの端末でGoogleドライブと同期している場合は、Googleドライブから始めてください。初めての端末では、バックアップファイルを読み込みます。</p><div class="stack"><button class="k" data-v="gd">${ic('out')}Googleドライブから始める</button><button class="k" data-v="imp">${ic('file')}バックアップを読み込む</button><button class="k" data-v="new">${ic('plus')}新しく始める</button></div>`);
+      const d = dialog(`<h3>NOTEsへようこそ</h3><p>ほかの端末でGoogleドライブと同期している場合は、Googleドライブから始めてください。初めての端末では、バックアップファイルを読み込みます。</p><div class="stack"><button class="k" data-v="gd">${ic('out')}Googleドライブから始める</button>${bakKey('バックアップを読み込む')}<button class="k" data-v="new">${ic('plus')}新しく始める</button></div>`);
       d.addEventListener('cancel', e => e.preventDefault());
-      d.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) d.done(b.dataset.v); });
-      const pick = await d.result; if (pick === 'gd') return Sync.login(); if (pick === 'imp' && await pickBackup()) return location.reload();
+      d.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) d.done(b.dataset.v); });
+      d.q('.bak input').addEventListener('change', e => d.done(e.target.files[0] || ''));
+      for (;;) {
+        const pick = await (d.open ? d.result : Promise.resolve('new')); if (pick === 'gd') return Sync.login();
+        if (pick instanceof File) { const o = await readBackup(pick); if (o) { await importBackup(o); return location.reload(); } }
+        break;
+      }
     }
     if (got?.tabs?.length) P = got; else { const g = guide(); g._m = 0; await local.op('notes', 'put', g, g.id); P._t = 0; await local.op('kv', 'put', P, 'prefs'); } // a fresh start never outranks what is already on Google Drive
     await S.watch(onList = list => {
