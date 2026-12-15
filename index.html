@@ -137,12 +137,12 @@ box-shadow:inset 0 0 0 1px #1c649fe6,inset 0 -2px 1px #3cc0fae6,inset 0 -6px 6px
 #body ul.ck>li::before{content:"";position:absolute;left:1px;top:7px;width:26px;height:26px;border-radius:9px;background:#e1e0de;box-shadow:var(--down);cursor:pointer}
 #body ul.ck>li.done::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/20px no-repeat,linear-gradient(180deg,#1553bd,#2a74e0);box-shadow:inset 1px 2px 4px #06296bb3,1px 1px 1px #fff}
 #body ul.ck>li.done{color:var(--sub);text-decoration:line-through}
-#body .chip{--f:#e7e6e4;display:inline-flex;vertical-align:middle;align-items:stretch;max-width:100%;width:230px;min-height:58px;margin:6px 8px 6px 0;border-radius:15px;overflow:hidden;padding:0;gap:0;justify-content:flex-start;text-indent:0}
-.chip .pv{width:72px;flex:none;background:#d3d2d1 center/cover;display:grid;place-items:center;box-shadow:inset -1px 0 1px #fff9,inset -4px 0 5px #4d4c5426;font-size:24px;color:#55555c;overflow:hidden}
-.chip .pv q{quotes:none;font-size:7px;line-height:1.35;padding:5px;align-self:start;overflow-wrap:anywhere;color:#333}
-.chip .nm{flex:1;padding:8px 11px;font-size:14px;line-height:1.35;align-self:center;text-align:left}
-.chip .nm b{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.chip .nm small{font-weight:500;display:block;font-size:12px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#body .chip{--f:#e7e6e4;display:inline-flex;vertical-align:middle;align-items:stretch;max-width:100%;width:115px;min-height:39px;margin:4px 6px 4px 0;border-radius:11px;overflow:hidden;padding:0;gap:0;justify-content:flex-start;text-indent:0}
+.chip .pv{width:34px;flex:none;background:#d3d2d1 center/cover;display:grid;place-items:center;box-shadow:inset -1px 0 1px #fff9,inset -3px 0 4px #4d4c5426;font-size:15px;color:#55555c;overflow:hidden}
+.chip .pv q{quotes:none;font-size:4px;line-height:1.3;padding:3px;align-self:start;overflow-wrap:anywhere;color:#333}
+.chip .nm{flex:1;min-width:0;padding:4px 7px;font-size:11.5px;line-height:1.3;align-self:center;text-align:left}
+.chip .nm b{font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.chip .nm small{font-weight:500;display:block;font-size:9.5px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #body .pic{display:block;width:fit-content;max-width:100%;margin:10px 0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 4px #f3f2f0,5px 7px 14px 2px #4d4c5466;cursor:pointer;background:#f3f2f0;min-width:80px;min-height:40px}
 .pic img{display:block;max-width:100%;max-height:70vh}
 .pic pre{margin:0;padding:12px 14px;font:inherit;font-size:13px;white-space:pre-wrap;max-height:260px;overflow:hidden}
@@ -244,6 +244,10 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 #tools label.k{position:relative;cursor:pointer}
 @media(max-width:959px){#tools .row.main{gap:4px}#tools .row.main .k{flex:1 1 0;min-width:0}#tools .row.main svg.i{width:14px;height:14px}}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+svg.play{display:block}.pic.vid{position:relative}.pic.vid>.play{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 2px 6px #0006)}
+.vph{display:grid;place-items:center;width:240px;max-width:100%;aspect-ratio:16/9;background:#d3d2d1}.vph .play{width:52px;height:52px}
+.chip .pv{position:relative}.chip[data-k=video] .pv .play{width:17px;height:17px;filter:drop-shadow(0 1px 2px #0006)}
+video.full{display:block;width:100%;max-height:100%;background:#000;border-radius:8px}
 </style>
 </head>
 <body>
@@ -681,7 +685,9 @@ function linkify(root) {
   }
 }
 const lines = t => t.split('\n').map(l => `<div>${esc(l) || '<br>'}</div>`).join('');
-const KIND = {image:'画像', draw:'手書き', pdf:'PDF', text:'テキスト', link:'リンク'};
+const KIND = {image:'画像', video:'動画', draw:'手書き', pdf:'PDF', text:'テキスト', link:'リンク'};
+const PLAY = '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1d1d2299"/><path d="M9.8 7.3v9.4l7.4-4.7z" fill="#fff"/></svg>';
+const mmss = t => t > 0 && isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}` : '';
 function hydrate(root) {
   for (const el of root.querySelectorAll('[data-item]')) {
     const i = cur.items?.[el.dataset.item]; if (!i) { el.remove(); continue; }
@@ -689,11 +695,12 @@ function hydrate(root) {
     if (el.dataset.view === 'inline') {
       el.className = 'pic';
       if (i.kind === 'text') el.innerHTML = `<pre>${esc(i.snip)}</pre>`;
+      else if (i.kind === 'video') { el.classList.add('vid'); if (!i.view) { el.innerHTML = `<span class="vph">${PLAY}</span>`; continue; } const im = document.createElement('img'); im.alt = i.name; if (i.w) { im.width = i.w; im.height = i.h; im.style.height = 'auto'; } el.replaceChildren(im); el.insertAdjacentHTML('beforeend', PLAY); S.url(i.view).then(u => { im.src = u; }, () => { el.textContent = '動画を読み込めません'; }); }
       else { const im = document.createElement('img'); im.alt = i.name; if (i.w) { im.width = i.w; im.height = i.h; im.style.height = 'auto'; } el.replaceChildren(im); S.url(i.view || i.file).then(u => { im.src = u; }, () => { el.textContent = '画像を読み込めません'; }); }
     } else {
-      el.className = 'chip k';
+      el.className = 'chip k'; el.dataset.k = i.kind;
       const th = /^data:image\//.test(i.thumb || '');
-      el.innerHTML = `<span class="pv">${th ? '' : i.kind === 'text' ? `<q>${esc((i.snip || '').slice(0, 90))}</q>` : i.kind === 'link' ? esc(host(i.url)[0]?.toUpperCase()) : ic('img')}</span><span class="nm"><b>${esc(i.name)}</b><small>${i.kind === 'link' ? esc(host(i.url) + new URL(i.url).pathname.replace(/\/$/, '')) : KIND[i.kind] + (i.size ? ' ' + kb(i.size) : '')}</small></span>`;
+      el.innerHTML = `<span class="pv">${th ? '' : i.kind === 'text' ? `<q>${esc((i.snip || '').slice(0, 90))}</q>` : i.kind === 'link' ? esc(host(i.url)[0]?.toUpperCase()) : i.kind === 'video' ? '' : ic('img')}${i.kind === 'video' ? PLAY : ''}</span><span class="nm"><b>${esc(i.name)}</b><small>${i.kind === 'link' ? esc(host(i.url) + new URL(i.url).pathname.replace(/\/$/, '')) : KIND[i.kind] + (i.kind === 'video' && mmss(i.dur) ? ' ' + mmss(i.dur) : '')}</small></span>`;
       if (th) el.firstChild.style.backgroundImage = `url("${i.thumb}")`;
     }
   }
@@ -788,7 +795,7 @@ const INK = ['#1f1f22','#c62828','#c85a00','#2e7d32','#1b63d3','#7b3fb5','#c2347
 const TB = [['undo','元に戻す'],['redo','やり直す'],['bold','ボールド'],['size','文字の大きさ'],['color','文字の色'],['check','チェックリスト'],['draw','手書き'],['more','そのほかの書式','dots']];
 const TB2 = [['italic','斜体','ital'],['underline','下線','und'],['strikeThrough','取り消し線','strike'],['mark','マーカー'],['insertUnorderedList','箇条書き','ul'],['insertOrderedList','番号付き','ol'],['outdent','インデントを戻す','outd'],['indent','インデント','ind'],['justifyLeft','左揃え','al'],['justifyCenter','中央揃え','ac'],['justifyRight','右揃え','ar']];
 const key = ([c, l, i]) => `<button class="k${panel === c ? ' on' : ''}" data-c="${c}" aria-label="${l}" title="${l}">${ic(i || c)}</button>`;
-const INS = `<label class="k" data-c="pick" aria-label="写真を入れる" title="写真">${ic('img')}<input type="file" class="vh" tabindex="-1" multiple accept="image/*"></label><label class="k" data-c="pick" aria-label="ファイルを入れる" title="ファイル">${ic('file')}<input type="file" class="vh" tabindex="-1" multiple accept=".pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain"></label><button class="k" data-c="web" aria-label="WEBのリンクを入れる" title="WEB">${ic('web')}</button>`;
+const INS = `<label class="k" data-c="pick" aria-label="写真・動画を入れる" title="写真・動画">${ic('img')}<input type="file" class="vh" tabindex="-1" multiple accept="image/*,video/*"></label><label class="k" data-c="pick" aria-label="ファイルを入れる" title="ファイル">${ic('file')}<input type="file" class="vh" tabindex="-1" multiple accept=".pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain"></label><button class="k" data-c="web" aria-label="WEBのリンクを入れる" title="WEB">${ic('web')}</button>`;
 function drawTools() {
   const sub = panel === 'more' ? TB2.map(key).join('') : panel === 'size' ? [['2','小'],['3','中'],['5','大'],['6','特大']].map(([v, t]) => `<button class="k" data-c="fs" data-v="${v}">${t}</button>`).join('')
     : panel === 'color' ? INK.map(c => `<button class="k" data-c="fc" data-v="${c}" aria-label="文字色 ${c}"><i class="sw" style="background:${c}"></i></button>`).join('')
@@ -865,6 +872,8 @@ const coarse = matchMedia('(pointer:coarse)'); let fullH = innerHeight, fullW = 
 /* iOS centres the focused field in the space left above the keyboard (measured on device). The text box therefore gets
    hidden headroom behind the title, so that centring moves the page by the host's header and no further. */
 let ext = 0;
+/* iOS Safari and home-screen apps float a ^ v ✓ bar over the bottom of the visible area; keep the format bar above it */
+const ACC = 'standalone' in navigator && /iP(hone|od|ad)|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 48 : 0;
 function typing(on) {
   const app = $('app'), sh = $('sheet'); ext = 0; app.style.setProperty('--ext', '0px');
   if (!on || !coarse.matches || !editing) { app.classList.remove('ty'); return; }
@@ -872,7 +881,7 @@ function typing(on) {
   const vv = window.visualViewport, kb = vv && vv.height < fullH - 120, bar = $('tools').offsetHeight + 7;
   /* until the keyboard has opened, assume it takes the lower part of a phone screen */
   const seen = kb ? vv.height + vv.offsetTop : innerWidth < innerHeight && innerWidth < 600 ? fullH - Math.max(300, screen.height*.42) : fullH*.5;
-  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar - 6); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
+  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar - 6 - ACC); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
 }
 window.visualViewport?.addEventListener('resize', () => { if ($('app').classList.contains('ty')) { typing(true); seeCaret(); } });
 function seeCaret() {
@@ -929,7 +938,7 @@ function insertText(t) { if (!editing) mode(true); back(); outOfTitle(); const d
 async function addMenu() {
   /* each choice is a label around its own file input, so the picker opens from the tap itself (iPhone needs that) */
   const note = cur, pick = (i, t, sub, acc) => `<label class="k bak">${ic(i)}<span>${t}<small>${sub}</small></span><input type="file" class="vh" tabindex="-1" multiple accept="${acc}"></label>`;
-  const d = dialog(`<h3>読み込み</h3><div class="stack">${pick('img', '写真', '写真ライブラリ、カメラ', 'image/*')}${pick('file', 'ファイル', 'PDF、テキスト', '.pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain')}<button class="k" data-v="web">${ic('web')}<span>WEB<small>Webからソースを見つける</small></span></button></div><button class="k" data-v="">閉じる</button>`);
+  const d = dialog(`<h3>読み込み</h3><div class="stack">${pick('img', '写真・動画', '写真ライブラリ、カメラ', 'image/*,video/*')}${pick('file', 'ファイル', 'PDF、テキスト', '.pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain')}<button class="k" data-v="web">${ic('web')}<span>WEB<small>Webからソースを見つける</small></span></button></div><button class="k" data-v="">閉じる</button>`);
   d.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) d.done(b.dataset.v || undefined); });
   d.querySelectorAll('.bak input').forEach(f => f.addEventListener('change', () => d.done([...f.files])));
   const files = await d.result; if (files === 'web') return cur === note ? addWeb() : undefined; if (files?.length && cur === note) importFiles(files);
@@ -973,12 +982,28 @@ async function decodeText(f) {
   const b = new Uint8Array(await f.arrayBuffer()); if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b); if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
   for (const e of ['utf-8','shift_jis','euc-jp']) try { return new TextDecoder(e, {fatal:true}).decode(b); } catch {} return null;
 }
+/* first frame (for the button and the picture in the note), size and length of a video; nothing if the device can't decode it */
+function videoInfo(b) {
+  return new Promise(ok => {
+    const v = document.createElement('video'), u = URL.createObjectURL(b); let done = false;
+    const end = r => { if (done) return; done = true; clearTimeout(t); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); ok(r); }, t = setTimeout(() => end({}), 9000);
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.onloadedmetadata = () => { const go = () => { v.pause(); v.currentTime = Math.min(.5, (v.duration || 1) / 3); }; const p = v.play(); p ? p.then(go, go) : go(); };
+    v.onseeked = async () => { const w = v.videoWidth, h = v.videoHeight; if (!w) return end({dur:v.duration}); try { const k = Math.min(1, 1280/Math.max(w, h)), c = canvasOf(w*k, h*k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); end({w, h, dur:v.duration, thumb:thumbOf(v, w, h), view:await toBlob(c)}); } catch { end({w, h, dur:v.duration}); } };
+    v.onerror = () => end({}); v.src = u;
+  });
+}
 /* turn a picked file into something that can be stored, shown and read */
 async function prepare(f) {
   const sig = String.fromCharCode(...new Uint8Array(await f.slice(0, 1024).arrayBuffer())), ext = f.name.split('.').pop().toLowerCase();
   if (sig.includes('%PDF-')) {
     if (f.size > 20971520) throw {code:'too_large'}; const blob = new Blob([f], {type:'application/pdf'}), pdf = await openPdf(blob), page = await pdf.getPage(1), c = await pageCanvas(page, 1000);
     const r = {kind:'pdf', blob, size:f.size, thumb:thumbOf(c, c.width, c.height), view:await toBlob(c), w:c.width, h:c.height, pages:pdf.numPages}; pdf.loadingTask.destroy(); return r;
+  }
+  if (f.type.startsWith('video/') || /^(mp4|mov|m4v|webm|3gp)$/.test(ext)) {
+    if (f.size > 209715200) throw {code:'video_large'};
+    const blob = f.type ? f : new Blob([f], {type:ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4'});
+    return {kind:'video', blob, size:f.size, ...await videoInfo(blob)};
   }
   if (f.type.startsWith('image/') || /^(heic|heif|png|jpe?g|gif|webp|bmp|avif|tiff?|svg)$/.test(ext)) {
     const im = await loadImg(f); let w = im.naturalWidth || 1000, h = im.naturalHeight || 1000, blob = f;
@@ -991,10 +1016,10 @@ async function prepare(f) {
   }
   throw {code:'unsupported_type'};
 }
-const ferr = e => { console.error(e); return ({too_large:'20 MBを超えるファイルは読み込めません。', unsupported_type:'読み込めるのは画像、PDF、テキストです。ほかの形式はPDFに書き出してから読み込んでください。', decode:'このファイルは開けませんでした。形式を確認してください。', quota_or_state:'ファイルの保存容量がいっぱいです。不要なスレッドを削除してください。', no_assets:'この画面ではファイルを保存できません。claude.aiで開き直してください。', PasswordException:'パスワード付きのPDFは読み込めません。'}[e?.code || e?.name]) || 'ファイルを読み込めませんでした。もう一度お試しください。'; };
+const ferr = e => { console.error(e); return ({too_large:'20 MBを超えるファイルは読み込めません。', video_large:'200 MBを超える動画は読み込めません。', unsupported_type:'読み込めるのは画像、動画、PDF、テキストです。ほかの形式はPDFに書き出してから読み込んでください。', decode:'このファイルは開けませんでした。形式を確認してください。', quota_or_state:'ファイルの保存容量がいっぱいです。不要なスレッドを削除してください。', no_assets:'この画面ではファイルを保存できません。claude.aiで開き直してください。', PasswordException:'パスワード付きのPDFは読み込めません。'}[e?.code || e?.name]) || 'ファイルを読み込めませんでした。もう一度お試しください。'; };
 async function store(p, name) {
   const it = {kind:p.kind, name, size:p.size, file:await S.upload(p.blob)};
-  for (const k of ['thumb','snip','w','h','pages']) if (p[k]) it[k] = p[k]; if (p.view) it.view = await S.upload(p.view);
+  for (const k of ['thumb','snip','w','h','pages','dur']) if (p[k]) it[k] = p[k]; if (p.view) it.view = await S.upload(p.view);
   const id = uid('i'); (cur.items ||= {})[id] = it; return id;
 }
 async function importFiles(files) {
@@ -1003,7 +1028,7 @@ async function importFiles(files) {
     try {
       busy = dialog(`<h3>読み込んでいます</h3><p>${esc(f.name)}</p>`); p = await prepare(f); busy.close();
       const top = p.thumb ? `<img class="prev" alt="" src="${URL.createObjectURL(p.view || p.blob)}">` : '';
-      const v = await choose(f.name, [{v:'chip', t:'ボタンとして設定', s:'表示名と一部分をボタンで表示', i:'btn'}, {v:'inline', t:'そのまま貼り付け', s:p.kind === 'pdf' ? '1ページ目を本文に表示' : p.kind === 'text' ? '冒頭を枠付きで表示' : '本文に大きく表示', i:'paste'}, {v:'text', t:'テキスト化', s:p.kind === 'text' ? '文字を本文に入れる' : '文字を読み取って本文に入れる', i:'txt'}], '', top);
+      const v = await choose(f.name, [{v:'chip', t:'ボタンとして設定', s:'表示名と一部分をボタンで表示', i:'btn'}, {v:'inline', t:'そのまま貼り付け', s:p.kind === 'pdf' ? '1ページ目を本文に表示' : p.kind === 'text' ? '冒頭を枠付きで表示' : p.kind === 'video' ? '最初の場面を本文に大きく表示（タップで再生）' : '本文に大きく表示', i:'paste'}, ...p.kind === 'video' ? [] : [{v:'text', t:'テキスト化', s:p.kind === 'text' ? '文字を本文に入れる' : '文字を読み取って本文に入れる', i:'txt'}]], '', top);
       if (!v || cur !== note) continue;
       if (v === 'text') { await textize(p); continue; }
       let name = base; if (v === 'chip') { name = await ask('ボタンとして設定', '表示名', base); if (!name) continue; }
@@ -1050,7 +1075,7 @@ async function openItem(id) {
   const note = cur, i = cur.items?.[id]; if (!i) return; const link = i.kind === 'link', dl = !link && await use('downloads');
   const d = dialog(`<header><b>${esc(i.name)}</b><button class="k sq" data-a="ren" aria-label="表示名を変更">${ic('pen')}</button><button class="k sq" data-a="rm" aria-label="本文から外す">${ic('bin')}</button><button class="k sq" data-a="x" aria-label="閉じる">${ic('x')}</button></header>
   <div class="stage well" tabindex="0"><div class="in fit"></div></div>
-  <footer><button class="k" data-a="full">${ic('full')}全画面表示</button>${link ? `<a class="k" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${ic('out')}リンクへ移動</a><button class="k" data-a="copy">${ic('copy')}URLコピー</button>` : `<button class="k" data-a="zoom">${ic('zoom')}拡大</button>${i.kind === 'draw' ? `<button class="k" data-a="draw">${ic('draw')}書き足す</button>` : ''}${dl ? `<button class="k" data-a="dl">${ic('dl')}端末に保存</button>` : ''}`}</footer>`, 'pop');
+  <footer><button class="k" data-a="full">${ic('full')}全画面表示</button>${link ? `<a class="k" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${ic('out')}リンクへ移動</a><button class="k" data-a="copy">${ic('copy')}URLコピー</button>` : `${i.kind === 'video' ? '' : `<button class="k" data-a="zoom">${ic('zoom')}拡大</button>`}${i.kind === 'draw' ? `<button class="k" data-a="draw">${ic('draw')}書き足す</button>` : ''}${dl ? `<button class="k" data-a="dl">${ic('dl')}端末に保存</button>` : ''}`}</footer>`, 'pop');
   d.q('[data-a=x]').focus();
   const inn = d.q('.in'), pop = d.q('.pop'); let pdf, io, z = 1;
   const fail = e => { console.error(e); inn.textContent = '表示できませんでした。通信状態を確認して、もう一度開いてください。'; };
@@ -1066,6 +1091,7 @@ async function openItem(id) {
   (async () => {
     if (link) return linkView();
     if (i.kind === 'pdf') { inn.textContent = 'PDFを開いています'; pdf = await openPdf(await S.blob(i.file)); if (!d.open) return pdf.loadingTask.destroy(); return pages(); }
+    if (i.kind === 'video') { const v = document.createElement('video'); v.className = 'full'; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.onerror = fail; if (i.view) S.url(i.view).then(u => { v.poster = u; }, () => {}); inn.textContent = '動画を開いています'; const u = URL.createObjectURL(await S.blob(i.file)); if (!d.open) return URL.revokeObjectURL(u); d.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); }); v.src = u; inn.replaceChildren(v); v.play().catch(() => {}); return; }
     if (i.kind === 'text') { const p = document.createElement('pre'); p.textContent = await (await S.blob(i.file)).text(); linkify(p); return inn.replaceChildren(p); }
     const im = new Image; im.className = 'full'; im.alt = i.name; im.onerror = fail; im.src = await S.url(i.file); inn.replaceChildren(im);
   })().catch(fail);
@@ -1241,7 +1267,14 @@ const Sync = (() => {
     if (!res.ok) throw {code:'http', status:res.status, text:await res.text().catch(() => '')};
     return res;
   }
-  const create = (name, blob) => { const b = 'nb' + Date.now(), meta = JSON.stringify({name, parents:['appDataFolder']});
+  /* big files (videos) go up in a resumable upload; Drive takes small ones in one request */
+  async function createBig(name, blob) {
+    const r = await call(UP + '/files?uploadType=resumable&fields=id', {method:'POST', headers:{'Content-Type':'application/json; charset=UTF-8', 'X-Upload-Content-Type':blob.type || 'application/octet-stream', 'X-Upload-Content-Length':String(blob.size)}, body:JSON.stringify({name, parents:['appDataFolder']})});
+    const at = r.headers.get('Location'); if (!at) throw {code:'http', status:0, text:'no upload address'};
+    return (await (await call(at, {method:'PUT', headers:{'Content-Type':blob.type || 'application/octet-stream'}, body:blob})).json()).id;
+  }
+  const create = (name, blob) => blob.size > 5e6 ? createBig(name, blob) : _create(name, blob);
+  const _create = (name, blob) => { const b = 'nb' + Date.now(), meta = JSON.stringify({name, parents:['appDataFolder']});
     return call(UP + '/files?uploadType=multipart&fields=id', {method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + b}, body:new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${b}--`])}).then(r => r.json()).then(j => j.id); };
   async function run(fresh) {
     if (busy) { again = true; return busy; }
