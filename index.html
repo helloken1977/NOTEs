@@ -51,9 +51,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #app{height:100%;display:grid;grid-template-columns:116px minmax(0,1fr);max-width:1680px;margin:auto}
-#rail{display:flex;flex-direction:column;padding:14px 4px 12px 10px;gap:12px;min-height:0}
+#rail{display:flex;flex-direction:column;padding:26px 4px 12px 10px;gap:12px;min-height:0}
 #rail h1{margin:0;font-family:Audiowide,Lato,sans-serif;font-size:21px;font-weight:400;line-height:1.2;text-align:center;color:#dddcda;text-shadow:-1px -1px 1px #56555cd0,1px 1px 1px #fff,0 0 1px #56555c}
-#tabs{flex:1;min-height:0;overflow:hidden auto;padding:9px 8px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none;border-radius:20px}
+#tabs{flex:1;min-height:0;overflow:hidden auto;padding:9px 8px;margin-top:-7px;display:flex;flex-direction:column;gap:7px;scrollbar-width:none;border-radius:20px}
 #tabs::-webkit-scrollbar{display:none}
 #tabs .k{flex:none;width:100%;min-height:46px;padding:5px 5px;font-size:13px;position:relative;text-align:center;border-radius:13px;overflow-wrap:anywhere}
 #tabs .k>span{max-width:100%;word-break:keep-all;font-weight:700;font-synthesis:none;-webkit-font-synthesis:none}
@@ -89,12 +89,12 @@ box-shadow:inset 0 0 0 1px #1c649fe6,inset 0 -2px 1px #3cc0fae6,inset 0 -6px 6px
 .find input::-webkit-search-cancel-button{display:none}
 .find button{background:none;width:36px;height:40px;display:grid;place-items:center;cursor:pointer}
 ::placeholder{color:#6d6d74;opacity:1}
-#threads{flex:1;min-height:0;overflow:hidden auto;padding:8px 16px 20px 10px;display:flex;flex-direction:column;gap:9px}
-.t{flex:none;position:relative;border-radius:18px;--f:#e7e6e4;background:linear-gradient(165deg,color-mix(in srgb,var(--f),#fff 42%),var(--f) 70%);box-shadow:var(--up);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.t>.go{display:block;width:100%;text-align:left;background:none;padding:14px 52px 14px 15px;border-radius:18px;cursor:pointer;touch-action:manipulation}
+#threads{flex:1;min-height:0;overflow:hidden auto;padding:8px 16px 20px 10px;display:flex;flex-direction:column;gap:6px}
+.t{--lw:24px;flex:none;position:relative;border-radius:18px;--f:#e7e6e4;background:linear-gradient(165deg,color-mix(in srgb,var(--f),#fff 42%),var(--f) 70%);box-shadow:var(--up);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.t>.go{display:block;width:100%;text-align:left;background:none;padding:10px calc(var(--lw) + 46px) 10px 15px;border-radius:18px;cursor:pointer;touch-action:manipulation}
 .t b{display:flex;gap:8px;align-items:flex-start;font-weight:700;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-.t b .st{position:absolute;top:10px;right:13px;width:10px;height:10px}
-.t .more{position:absolute;right:10px;top:calc(50% - 22px);width:44px;height:44px;background:none;display:grid;place-items:center;cursor:pointer;border-radius:14px}
+.t b .st{position:absolute;top:calc(50% - 5px);right:14px;width:10px;height:10px}
+.t .more{position:absolute;right:calc(var(--lw) + 1px);top:calc(50% - 22px);width:44px;height:44px;background:none;display:grid;place-items:center;cursor:pointer;border-radius:14px}
 .t.on{background:linear-gradient(180deg,#1553bd,#2a74e0);box-shadow:var(--lit)}
 .t:has(>.go:active){background:linear-gradient(180deg,#1553bd,#2a74e0);box-shadow:var(--lit)}
 .t.on *{color:#fff}
@@ -200,10 +200,10 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 .pens .dot{border-radius:50%;background:currentColor}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:99;background:#2b2b2f;color:#fff;padding:11px 18px;border-radius:16px;font-size:14px;box-shadow:4px 8px 20px #0006;max-width:calc(100vw - 32px);width:max-content}
 #toast:empty{display:none}
-#app.ty #sheet{flex:none;height:var(--edh);margin-bottom:auto}
+#app.ty #sheet{flex:none;height:var(--edh);order:1}#app.ty #tools{order:2;margin-bottom:auto}#app.ty .keys{order:3}
 @media(max-width:959px){#tools{position:relative;padding:2px 3px;border-radius:10px;overflow:visible}#tools::before{content:"";position:absolute;inset:-7px 0}#tools .row{position:relative;margin:-2px -3px;padding:2px 3px;border-radius:10px}
 #tools .k{min-height:20px;height:20px;border-radius:7px;font-size:12px;box-shadow:inset 1px 1px 1px #fffffff0,inset -1px -1px 1px #0000000f,1px 1px 3px #4d4c5466}#tools .k.on,#tools .k:active{box-shadow:inset 1px 1px 3px #06296bb3,1px 1px 1px #fff}#tools svg.i{width:15px;height:15px}#tools .sw{width:13px;height:13px}
-#app.ty #tools{position:fixed;left:10px;right:10px;top:var(--ty);z-index:6;box-shadow:var(--down),0 0 0 3px var(--m),3px 6px 14px 2px #4d4c5466}
+#app.ty #tools{position:relative;z-index:6;box-shadow:var(--down),0 0 0 3px var(--m),3px 6px 14px 2px #4d4c5466}
 .ed #note{padding-top:8px;gap:7px}.ed #back{min-height:38px}.ed #title{padding:11px 17px 3px;font-size:18px}.ty #title{position:relative;z-index:1;background:linear-gradient(#f4f3f1,#f0efed);box-shadow:0 -2px 0 #f6f5f3}.ty #body{padding-bottom:10px;line-height:1.7;margin-top:calc(var(--ext)*-1);padding-top:calc(8px + var(--ext))}}
 @media(min-width:600px){#app{grid-template-columns:150px minmax(0,1fr)}#rail{padding-left:14px}#tabs .k{font-size:14px}#rail h1{font-size:26px}#bar{left:164px}}
 @media(min-width:960px){#app{grid-template-columns:164px minmax(0,1fr)}#note{inset:20px 20px 20px;border-radius:28px;padding:16px 18px}#body{padding:10px max(30px,50% - 420px) 40px}#title{padding:22px max(30px,50% - 420px) 8px;font-size:24px}#tools .k{flex:0 0 46px;min-height:38px}#when{font-size:14px}.keys .k{flex-direction:row;font-size:14px;gap:8px;min-height:50px}}
@@ -224,11 +224,26 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 .keys .k{flex-direction:row;min-height:34px;height:34px;padding:0 2px;gap:4px;font-size:12px;border-radius:11px}
 .keys .k svg.i,.keys .k .st{width:15px;height:15px}
 }
-#sync{display:block;margin:-8px auto 0;background:none;border:0;font-size:10.5px;line-height:1.2;color:var(--sub);cursor:pointer;padding:2px 4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sync{display:block;margin:-13px auto 0;background:none;border:0;font-size:10.5px;line-height:1.2;color:var(--sub);cursor:pointer;padding:2px 4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sync.warn{color:#c0392b;font-weight:700}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .bak{position:relative;cursor:pointer}
 .dlg label.k{display:flex;align-items:center;justify-content:flex-start;gap:13px;font-size:inherit;color:var(--ink);text-align:left}
+
+/* text that keeps to one line: narrowed first, then made smaller (fit() sets both) */
+.fit{display:flex;width:100%;min-width:0;white-space:nowrap;overflow:visible}.fit>span{display:inline-block;flex:none;transform-origin:left center}
+#tabs .fit{justify-content:center}#tabs .fit>span{transform-origin:center}
+.t b .fit{flex:1}
+/* important: the right end of the thread key is a lamp */
+.t .lamp{position:absolute;z-index:1;top:0;right:0;bottom:0;width:var(--lw);border-radius:0 18px 18px 0;pointer-events:none;
+  background:linear-gradient(160deg,#36aaf3 0,#1e9cee 45%,#1890e6 100%);
+  box-shadow:inset 0 -3px 0 #0b56bd,inset -2px 0 0 #0d62c8,inset 0 1px 0 #8fdcff,0 0 6px 1px #cfeaffcc,-2px 0 9px 1px #9fdcff80}
+.t:has(>.go:active) .lamp,.t.on .lamp{filter:brightness(1.12) saturate(1.05)}
+/* picture, file and web inside the format bar while typing */
+#tools .ins{display:contents}#tools .sep{flex:none;width:2px;margin:1px 1px;border-radius:1px;background:#c9c8c6;box-shadow:1px 0 0 #fff}
+#tools label.k{position:relative;cursor:pointer}
+@media(max-width:959px){#tools .row.main{gap:4px}#tools .row.main .k{flex:1 1 0;min-width:0}#tools .row.main svg.i{width:14px;height:14px}}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 </style>
 </head>
 <body>
@@ -448,19 +463,21 @@ const ttl = n => n.title || plain(n).split('\n')[0].slice(0, 40) || '無題';
 const hit = n => { const s = norm([n.title, n.yomi, plain(n), ...Object.values(n.items || {}).map(i => i.name + ' ' + (i.url || ''))].join(' ')); return norm(query).split(/\s+/).every(w => s.includes(w)); };
 
 /* ---------- render: rail and list ---------- */
+/* one line always: narrow the letters down to 72%, and only then make them smaller */
+function fit(o) { const i = o.firstElementChild; if (!i) return; i.style.transform = i.style.fontSize = ''; const a = o.clientWidth; let w = i.offsetWidth; if (!a || w <= a) return;
+  if (a / w < .72) { i.style.fontSize = parseFloat(getComputedStyle(i).fontSize) * a / w / .72 + 'px'; w = i.offsetWidth; } if (w > a) i.style.transform = `scaleX(${a / w})`; }
+const fitIn = el => el.querySelectorAll('.fit').forEach(fit);
 const brk = s => esc(s).replace(/([a-z])([A-Z])/g, '$1<wbr>$2').replace(/([゠-ヿー])([一-鿿])|([一-鿿])([゠-ヿ])/g, (m, a, b, c, d) => (a || c) + '<wbr>' + (b || d));
 function drawTabs() {
   const hits = {}; if (query) for (const n of N.values()) if (hit(n)) { hits[n.tab] = (hits[n.tab] || 0) + 1; hits.all = (hits.all || 0) + 1; }
   const cnt = {all:N.size}; for (const n of N.values()) cnt[n.tab] = (cnt[n.tab] || 0) + 1;
-  $('tabs').innerHTML = sortedTabs().map(t => `<button class="k${t.id === tab ? ' on' : ''}${query && !hits[t.id] ? ' dim' : ''}" data-id="${esc(t.id)}" style="--f:${face(t.color)}"${t.id === tab ? ' aria-current="true"' : ''}><span>${brk(t.name)}</span><small class="c">${cnt[t.id] || 0}</small>${t.star ? starI : ''}${query && hits[t.id] ? `<i class="n">${hits[t.id]}</i>` : ''}</button>`).join('');
+  $('tabs').innerHTML = sortedTabs().map(t => `<button class="k${t.id === tab ? ' on' : ''}${query && !hits[t.id] ? ' dim' : ''}" data-id="${esc(t.id)}" style="--f:${face(t.color)}"${t.id === tab ? ' aria-current="true"' : ''}><span class="fit"><span>${esc(t.name)}</span></span><small class="c">${cnt[t.id] || 0}</small>${t.star ? starI : ''}${query && hits[t.id] ? `<i class="n">${hits[t.id]}</i>` : ''}</button>`).join('');
   fitTabs();
 }
-function fitTabs() {
-  for (const b of $('tabs').children) { const s = b.firstChild; b.style.fontSize = ''; s.style.overflowWrap = 'normal'; let z = parseFloat(getComputedStyle(b).fontSize); while (s.scrollWidth > b.clientWidth - 10 && z > 10) b.style.fontSize = (z -= .5) + 'px'; s.style.overflowWrap = ''; }
-}
+function fitTabs() { fitIn($('tabs')); fitIn($('threads')); }
 function card(n) {
   const t = ttl(n);
-  return `<div class="t${cur && cur.id === n.id ? ' on' : ''}" data-id="${esc(n.id)}" style="--f:${face(n.color)}"><button class="go"><b>${n.star ? starI : ''}<span>${esc(t)}</span></b></button><button class="more" aria-label="「${esc(t)}」を編集">${ic('dots')}</button></div>`;
+  return `<div class="t${cur && cur.id === n.id ? ' on' : ''}" data-id="${esc(n.id)}" style="--f:${face(n.color)}"><button class="go"><b>${n.star ? starI : ''}<span class="fit"><span>${esc(t)}</span></span></b></button><button class="more" aria-label="「${esc(t)}」を編集">${ic('dots')}</button></div>`;
 }
 function drawList() {
   if (!P) return;
@@ -471,7 +488,7 @@ function drawList() {
   let h = show.map(card).join('');
   if (other.length) h += `<p class="sec">ほかの項目</p>` + other.map(card).join('');
   if (!h) h = `<div class="none well">${!ready ? '読み込んでいます' : query ? '一致するスレッドはありません。別の言葉で検索してください。' : t.name === 'パスワード管理' ? 'まだスレッドがありません。内容は暗号化されないため、パスワードそのものではなく、保管場所やヒントのメモに使ってください。' : 'まだスレッドがありません。下の「スレッドを追加」で最初のメモを書けます。'}</div>`;
-  const sc = $('threads').scrollTop; $('threads').innerHTML = h; $('threads').scrollTop = sc;
+  const sc = $('threads').scrollTop; $('threads').innerHTML = h; $('threads').scrollTop = sc; fitIn($('threads'));
 }
 const draw = () => { if (drag) return; drawTabs(); drawList(); };
 
@@ -771,11 +788,12 @@ const INK = ['#1f1f22','#c62828','#c85a00','#2e7d32','#1b63d3','#7b3fb5','#c2347
 const TB = [['undo','元に戻す'],['redo','やり直す'],['bold','ボールド'],['size','文字の大きさ'],['color','文字の色'],['check','チェックリスト'],['draw','手書き'],['more','そのほかの書式','dots']];
 const TB2 = [['italic','斜体','ital'],['underline','下線','und'],['strikeThrough','取り消し線','strike'],['mark','マーカー'],['insertUnorderedList','箇条書き','ul'],['insertOrderedList','番号付き','ol'],['outdent','インデントを戻す','outd'],['indent','インデント','ind'],['justifyLeft','左揃え','al'],['justifyCenter','中央揃え','ac'],['justifyRight','右揃え','ar']];
 const key = ([c, l, i]) => `<button class="k${panel === c ? ' on' : ''}" data-c="${c}" aria-label="${l}" title="${l}">${ic(i || c)}</button>`;
+const INS = `<label class="k" data-c="pick" aria-label="写真を入れる" title="写真">${ic('img')}<input type="file" class="vh" tabindex="-1" multiple accept="image/*"></label><label class="k" data-c="pick" aria-label="ファイルを入れる" title="ファイル">${ic('file')}<input type="file" class="vh" tabindex="-1" multiple accept=".pdf,.ai,.txt,.md,.csv,.tsv,.json,.log,.html,.css,.js,.xml,application/pdf,text/plain"></label><button class="k" data-c="web" aria-label="WEBのリンクを入れる" title="WEB">${ic('web')}</button>`;
 function drawTools() {
   const sub = panel === 'more' ? TB2.map(key).join('') : panel === 'size' ? [['2','小'],['3','中'],['5','大'],['6','特大']].map(([v, t]) => `<button class="k" data-c="fs" data-v="${v}">${t}</button>`).join('')
     : panel === 'color' ? INK.map(c => `<button class="k" data-c="fc" data-v="${c}" aria-label="文字色 ${c}"><i class="sw" style="background:${c}"></i></button>`).join('')
     : panel === 'mark' ? MARK.map(c => `<button class="k" data-c="mk" data-v="${c}" aria-label="${c === 'transparent' ? 'マーカーを消す' : 'マーカー ' + c}">${c === 'transparent' ? ic('x') : `<i class="sw" style="background:${c}"></i>`}</button>`).join('') : '';
-    $('tools').innerHTML = `${sub ? `<div class="row sub"><button class="k bk" data-c="close" aria-label="書式ボタンへ戻る">${ic('back-i')}</button>${sub}</div>` : ''}${sub ? '' : `<div class="row main">${TB.map(key).join('')}</div>`}`; state();
+    $('tools').innerHTML = `${sub ? `<div class="row sub"><button class="k bk" data-c="close" aria-label="書式ボタンへ戻る">${ic('back-i')}</button>${sub}</div>` : ''}${sub ? '' : `<div class="row main">${TB.map(key).join('')}<i class="sep" aria-hidden="true"></i>${INS}</div>`}`; state();
 }
 function state() { if (!editing) return; for (const c of ['bold','italic','underline','strikeThrough','insertOrderedList']) { let on = false; try { on = document.queryCommandState(c); } catch {} $('tools').querySelector(`[data-c="${c}"]`)?.classList.toggle('on', on); } $('tools').querySelector('[data-c="check"]')?.classList.toggle('on', !!here()?.closest('ul.ck')); }
 const here = () => { const n = range?.startContainer; return n ? (n.nodeType === 1 ? n : n.parentElement) : null; };
@@ -787,10 +805,13 @@ function back() { // caret back where it was
 }
 document.addEventListener('selectionchange', () => { const s = getSelection(); if (editing && s.rangeCount && B.contains(s.anchorNode)) { range = s.getRangeAt(0).cloneRange(); state(); seeCaret(); } });
 const ex = (c, v, css = false) => { back(); document.execCommand('styleWithCSS', false, css); document.execCommand(c, false, v); touch(); state(); };
-$('tools').addEventListener('mousedown', e => e.preventDefault());
+$('tools').addEventListener('mousedown', e => { if (!e.target.closest('label')) e.preventDefault(); });
+$('tools').addEventListener('change', e => { const l = [...(e.target.files || [])]; e.target.value = ''; if (l.length && editing) importFiles(l); });
 $('tools').addEventListener('click', e => {
   let b = e.target.closest('[data-c]'); if (!b) b = [...$('tools').querySelectorAll('[data-c]')].find(k => { const q = k.getBoundingClientRect(); return e.clientX >= q.left - 3 && e.clientX <= q.right + 3; });
   if (!b) return; const c = b.dataset.c, v = b.dataset.v;
+  if (c === 'pick') return; // the label opens the picker by itself
+  if (c === 'web') { const note = cur; return addWeb().then(() => note === cur && editing && back()); }
   if (c === 'close') { panel = ''; return drawTools(); }
   if (['size','color','more','mark'].includes(c)) { panel = panel === c ? '' : c; return drawTools(); }
   if (v) { panel = ''; drawTools(); }
@@ -851,14 +872,14 @@ function typing(on) {
   const vv = window.visualViewport, kb = vv && vv.height < fullH - 120, bar = $('tools').offsetHeight + 7;
   /* until the keyboard has opened, assume it takes the lower part of a phone screen */
   const seen = kb ? vv.height + vv.offsetTop : innerWidth < innerHeight && innerWidth < 600 ? fullH - Math.max(300, screen.height*.42) : fullH*.5;
-  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
+  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar - 6); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
 }
 window.visualViewport?.addEventListener('resize', () => { if ($('app').classList.contains('ty')) { typing(true); seeCaret(); } });
 function seeCaret() {
   if (!editing || !range?.collapsed || !B.contains(range.startContainer)) return;
   const n = range.startContainer, q = range.getClientRects()[0] || (n.nodeType === 1 && n.childNodes[Math.min(range.startOffset, n.childNodes.length - 1)]?.getBoundingClientRect?.()) || here().getBoundingClientRect(), box = B.getBoundingClientRect();
   const end = q.height > 90 ? q.top + 30 : q.bottom;
-  if (end > box.bottom - 8) B.scrollTop += end - box.bottom + 8; else if (q.top < box.top + ext + 4) B.scrollTop -= box.top + ext + 4 - q.top;
+  if (end > box.bottom - 14) B.scrollTop += end - box.bottom + 14; else if (q.top < box.top + ext + 4) B.scrollTop -= box.top + ext + 4 - q.top;
 }
 /* without focus the text is parked, so the next tap always goes through editAt and is laid out before the keyboard opens */
 const unfocus = () => setTimeout(() => { const a = document.activeElement; if (a === B || a === $('title')) return; typing(false); if (editing && coarse.matches) B.contentEditable = 'false'; }, 80);
