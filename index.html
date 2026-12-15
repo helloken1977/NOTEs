@@ -865,6 +865,8 @@ const coarse = matchMedia('(pointer:coarse)'); let fullH = innerHeight, fullW = 
 /* iOS centres the focused field in the space left above the keyboard (measured on device). The text box therefore gets
    hidden headroom behind the title, so that centring moves the page by the host's header and no further. */
 let ext = 0;
+/* iOS Safari and home-screen apps float a ^ v ✓ bar over the bottom of the visible area; keep the format bar above it */
+const ACC = 'standalone' in navigator && /iP(hone|od|ad)|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 48 : 0;
 function typing(on) {
   const app = $('app'), sh = $('sheet'); ext = 0; app.style.setProperty('--ext', '0px');
   if (!on || !coarse.matches || !editing) { app.classList.remove('ty'); return; }
@@ -872,7 +874,7 @@ function typing(on) {
   const vv = window.visualViewport, kb = vv && vv.height < fullH - 120, bar = $('tools').offsetHeight + 7;
   /* until the keyboard has opened, assume it takes the lower part of a phone screen */
   const seen = kb ? vv.height + vv.offsetTop : innerWidth < innerHeight && innerWidth < 600 ? fullH - Math.max(300, screen.height*.42) : fullH*.5;
-  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar - 6); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
+  const top = sh.getBoundingClientRect().top, h = Math.max(150, seen - top - bar - 6 - ACC); app.style.setProperty('--edh', h + 'px'); app.style.setProperty('--ty', top + h + 7 + 'px');
 }
 window.visualViewport?.addEventListener('resize', () => { if ($('app').classList.contains('ty')) { typing(true); seeCaret(); } });
 function seeCaret() {
