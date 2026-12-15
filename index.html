@@ -224,6 +224,8 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 .keys .k{flex-direction:row;min-height:34px;height:34px;padding:0 2px;gap:4px;font-size:12px;border-radius:11px}
 .keys .k svg.i,.keys .k .st{width:15px;height:15px}
 }
+#sync{display:block;margin:-8px auto 0;background:none;border:0;font-size:10.5px;line-height:1.2;color:var(--sub);cursor:pointer;padding:2px 4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sync.warn{color:#c0392b;font-weight:700}
 </style>
 </head>
 <body>
@@ -273,7 +275,7 @@ dialog[open] .dlg,dialog[open] .pop{animation:in .18s ease-out}
 
 <div id="app" data-v="list" class="no">
   <nav id="rail" aria-label="項目">
-    <h1 id="logo" role="button" tabindex="0" aria-label="NOTEs バックアップ" style="cursor:pointer">NOTEs</h1>
+    <h1 id="logo" role="button" tabindex="0" aria-label="NOTEs データと同期" style="cursor:pointer">NOTEs</h1><button id="sync" type="button">この端末のみ</button>
     <div id="tabs" class="well"></div>
     <div class="rb"><button class="k sq" id="tsort" aria-label="項目を並び替え"><svg class="i"><use href="#i-sort"/></svg></button><button class="k sq" id="tadd" aria-label="項目を追加"><svg class="i"><use href="#i-plus"/></svg></button></div>
   </nav>
@@ -355,10 +357,10 @@ const local = {
     return new Promise((ok, ng) => { const r = this.db.transaction(s, m === 'put' || m === 'delete' ? 'readwrite' : 'readonly').objectStore(s)[m](...a); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
   },
   getPrefs() { return this.op('kv', 'get', 'prefs'); },
-  setPrefs(p) { return this.op('kv', 'put', p, 'prefs'); },
+  setPrefs(p) { p._t = Date.now(); Sync.soon(); return this.op('kv', 'put', p, 'prefs'); },
   async watch(cb) { cb(await this.op('notes', 'getAll')); },
-  setNote(n) { return this.op('notes', 'put', n, n.id); },
-  delNote(id) { return this.op('notes', 'delete', id); },
+  setNote(n) { n._m = Date.now(); Sync.soon(); return this.op('notes', 'put', n, n.id); },
+  async delNote(id) { const t = await this.op('kv', 'get', 'tomb') || {}; t[id] = Date.now(); await this.op('kv', 'put', t, 'tomb'); Sync.soon(); return this.op('notes', 'delete', id); },
   async upload(blob) { const id = uid('f'); await this.op('files', 'put', blob, id); return id; },
   blob(id) { return this.op('files', 'get', id); },
   async url(id) { if (!this.urls.has(id)) { const b = await this.blob(id); if (!b) throw Error('missing'); this.urls.set(id, URL.createObjectURL(b)); } return this.urls.get(id); },
@@ -1157,7 +1159,7 @@ async function importBackup(obj) {
   for (const st of ['notes','files']) tx.objectStore(st).clear();
   for (const n of obj.notes) if (n?.id) tx.objectStore('notes').put(n, n.id);
   for (const [id, u] of Object.entries(obj.files || {})) { const [h, b] = String(u).split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); tx.objectStore('files').put(new Blob([a], {type:(h.match(/data:([^;]+)/) || [])[1] || ''}), id); }
-  tx.objectStore('kv').put(obj.prefs, 'prefs');
+  tx.objectStore('kv').put({...obj.prefs, _t:Date.now()}, 'prefs'); tx.objectStore('kv').delete('tomb');
   await new Promise((ok, ng) => { tx.oncomplete = ok; tx.onerror = () => ng(tx.error); });
 }
 function pickBackup() {
@@ -1168,10 +1170,103 @@ function pickBackup() {
   });
 }
 async function dataMenu() {
-  const v = await choose('データ', [{v:'exp', t:'バックアップを書き出す', s:'すべてのメモを1つのファイルに保存', i:'dl'}, {v:'imp', t:'バックアップを読み込む', s:'今のメモはすべて置き換わります', i:'file'}], 'メモはこの端末の中だけに保存されています。ときどき書き出しておくと安心です。');
+  const on = Sync.has(), opts = on ? [{v:'sync', t:'今すぐ同期', s:Sync.note(), i:'undo'}] : [{v:'login', t:'Googleドライブと同期', s:'MacやiPhoneで同じメモを使う', i:'out'}];
+  opts.push({v:'exp', t:'バックアップを書き出す', s:'すべてのメモを1つのファイルに保存', i:'dl'}, {v:'imp', t:'バックアップを読み込む', s:'今のメモはすべて置き換わります', i:'file'});
+  if (on) opts.push({v:'out', t:'Googleドライブからログアウト', s:'この端末のメモはそのまま残ります', i:'x'});
+  const v = await choose('データ', opts, on ? 'Googleドライブと同期しています。' : 'メモはこの端末の中だけに保存されています。');
+  if (v === 'sync') Sync.run().catch(() => {});
+  if (v === 'login') Sync.login();
+  if (v === 'out') Sync.logout();
   if (v === 'exp') exportBackup();
-  if (v === 'imp' && await confirmBox('バックアップを読み込みますか？', '今このアプリにあるメモは、読み込んだ内容にすべて置き換わります。', '読み込む') && await pickBackup()) location.reload();
+  if (v === 'imp' && await confirmBox('バックアップを読み込みますか？', '今このアプリにあるメモは、読み込んだ内容にすべて置き換わります。同期中なら、ほかの端末にも反映されます。', '読み込む') && await pickBackup()) { const p = await local.op('kv', 'get', 'prefs'); if (p) { p._t = Date.now(); await local.op('kv', 'put', p, 'prefs'); } location.reload(); }
 }
+/* ---------- Google Drive sync: one notes.json and one file per attachment, in the app's hidden Drive folder ---------- */
+let onList = null;
+const Sync = (() => {
+  const CID = '38856090058-3d82g3cv89untdecffjba7ndqg0g5g4l.apps.googleusercontent.com', SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  const RU = location.origin + location.pathname.replace(/index\.html$/, ''), API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
+  const ls = {get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+  let busy = null, again = false, timer = 0, last = ls.get('notes-gd-last') || 0, state = '';
+  const tok = () => { const t = ls.get('notes-gd'); return t && t.exp > Date.now() + 60000 ? t.token : null; };
+  const has = () => !!ls.get('notes-gd');
+  const show = (t, warn) => { state = t; const el = $('sync'); if (el) { el.textContent = t; el.classList.toggle('warn', !!warn); } };
+  const hm = t => { const d = new Date(t); return `${d.getHours()}:${pad2(d.getMinutes())}`; };
+  const note = () => last ? `最後の同期 ${new Date(last).getMonth() + 1}/${new Date(last).getDate()} ${hm(last)}` : 'まだ同期していません';
+  /* back from Google's sign-in: the token arrives in the address */
+  { const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('access_token') && h.get('state') === ls.get('notes-gd-state')) ls.set('notes-gd', {token:h.get('access_token'), exp:Date.now() + (+h.get('expires_in') || 3600)*1000});
+    if (h.get('access_token') || h.get('error')) { ls.set('notes-gd-state', null); history.replaceState(null, '', location.pathname); if (h.get('error')) { const g = ls.get('notes-gd'); if (g && !g.token) ls.set('notes-gd', null); setTimeout(() => toast('Googleドライブにログインできませんでした', 5000), 800); } } }
+  async function login() {
+    try { await commit(); } catch {}
+    const st = Math.random().toString(36).slice(2) + Date.now().toString(36); ls.set('notes-gd-state', st); ls.set('notes-gd-try', Date.now());
+    if (!ls.get('notes-gd')) ls.set('notes-gd', {token:'', exp:0});
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id:CID, redirect_uri:RU, response_type:'token', scope:SCOPE, include_granted_scopes:'true', state:st});
+  }
+  function logout() { const t = tok(); if (t) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), {method:'POST'}).catch(() => {}); ls.set('notes-gd', null); show('この端末のみ'); toast('ログアウトしました'); }
+  async function call(url, opt = {}) {
+    const t = tok(); if (!t) throw {code:'login'};
+    const res = await fetch(url, {...opt, headers:{...(opt.headers || {}), Authorization:'Bearer ' + t}});
+    if (res.status === 401) { const g = ls.get('notes-gd'); if (g) { g.exp = 0; ls.set('notes-gd', g); } throw {code:'login'}; }
+    if (!res.ok) throw {code:'http', status:res.status, text:await res.text().catch(() => '')};
+    return res;
+  }
+  const create = (name, blob) => { const b = 'nb' + Date.now(), meta = JSON.stringify({name, parents:['appDataFolder']});
+    return call(UP + '/files?uploadType=multipart&fields=id', {method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + b}, body:new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${b}--`])}).then(r => r.json()).then(j => j.id); };
+  async function run(fresh) {
+    if (busy) { again = true; return busy; }
+    busy = (async () => {
+      if (!navigator.onLine) { show('オフライン', true); return; }
+      if (!tok()) { show('ログインが必要', true); throw {code:'login'}; }
+      show('同期中');
+      const list = await (await call(API + "/files?spaces=appDataFolder&pageSize=1000&fields=files(id,name)&q=" + encodeURIComponent("name='notes.json'"))).json();
+      const fid = list.files?.[0]?.id, R = fid ? await (await call(API + '/files/' + fid + '?alt=media')).json() : {notes:{}, tomb:{}, files:{}};
+      R.notes ||= {}; R.tomb ||= {}; R.files ||= {};
+      const L = {}; for (const n of await local.op('notes', 'getAll')) L[n.id] = n;
+      const tomb = {...R.tomb, ...(await local.op('kv', 'get', 'tomb') || {})}; for (const [k, v] of Object.entries(R.tomb)) tomb[k] = Math.max(v, tomb[k] || 0);
+      const age = Date.now() - 90*864e5; for (const k in tomb) if (tomb[k] < age) delete tomb[k];
+      const stamp = n => n ? (n._m ?? n.updated ?? 0) : -1, out = {}, put = [], del = [];
+      for (const id of new Set([...Object.keys(L), ...Object.keys(R.notes)])) {
+        const a = L[id], b = R.notes[id], w = stamp(b) > stamp(a) ? b : a;
+        if (tomb[id] && tomb[id] >= stamp(w)) { if (a) del.push(id); continue; }
+        out[id] = w; if (w !== a) put.push(w);
+      }
+      const lp = await local.op('kv', 'get', 'prefs'), prefs = R.prefs && (!lp?.tabs || (R.prefs._t || 0) > (lp._t || 0)) ? R.prefs : lp;
+      // attachments: send what Drive lacks, fetch what this device lacks
+      const want = new Set; for (const n of Object.values(out)) for (const it of Object.values(n.items || {})) for (const k of [it.file, it.view]) if (k) want.add(k);
+      for (const k of want) {
+        const here = await local.op('files', 'get', k);
+        if (here && !R.files[k]) R.files[k] = await create('f_' + k, here);
+        else if (!here && R.files[k]) { try { await local.op('files', 'put', await (await call(API + '/files/' + R.files[k] + '?alt=media')).blob(), k); } catch (e) { console.warn(e); } }
+      }
+      for (const k of Object.keys(R.files)) if (!want.has(k)) { call(API + '/files/' + R.files[k], {method:'DELETE'}).catch(() => {}); delete R.files[k]; }
+      const body = new Blob([JSON.stringify({v:1, saved:Date.now(), prefs, notes:out, tomb, files:R.files})], {type:'application/json'});
+      if (fid) await call(UP + '/files/' + fid + '?uploadType=media', {method:'PATCH', headers:{'Content-Type':'application/json'}, body}); else await create('notes.json', body);
+      // bring this device up to date
+      for (const n of put) await local.op('notes', 'put', n, n.id);
+      for (const id of del) await local.op('notes', 'delete', id);
+      await local.op('kv', 'put', tomb, 'tomb');
+      if (prefs && prefs !== lp) { await local.op('kv', 'put', prefs, 'prefs'); if (!fresh) { P = prefs; draw(); } }
+      if ((put.length || del.length) && onList && !fresh) onList(await local.op('notes', 'getAll'));
+      last = Date.now(); ls.set('notes-gd-last', last); show('同期 ' + hm(last));
+    })();
+    try { return await busy; }
+    catch (e) { if (e?.code === 'login') show('ログインが必要', true); else { console.error(e); show('同期できませんでした', true); } throw e; }
+    finally { busy = null; if (again) { again = false; soon(800); } }
+  }
+  function soon(ms = 4000) { if (!has()) return; clearTimeout(timer); timer = setTimeout(() => run().catch(() => {}), ms); }
+  /* the sign-in lasts about an hour; when it has run out, go through Google again, but only while nothing is being edited */
+  function wake() {
+    if (!has() || document.hidden) return;
+    if (tok()) return soon(300);
+    const quiet = !cur || !editing, tried = Date.now() - (ls.get('notes-gd-try') || 0) < 10*60000;
+    if (quiet && navigator.onLine && !tried) login(); else show('ログインが必要', true);
+  }
+  function boot() { show(has() ? (tok() ? '同期待ち' : 'ログインが必要') : 'この端末のみ', has() && !tok()); wake(); setInterval(() => { if (!document.hidden && tok()) soon(0); }, 120000); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) wake(); });
+  addEventListener('online', () => soon(500));
+  return {has, login, logout, run, soon, boot, note, state:() => state};
+})();
+$('sync').addEventListener('click', () => { if (Sync.has() && Sync.state() === 'ログインが必要') Sync.login(); else dataMenu(); });
 $('logo').addEventListener('click', dataMenu); $('logo').addEventListener('keydown', e => { if (e.key === 'Enter') dataMenu(); });
 function defaults() { const now = Date.now(); return {v:1, tsort:'manual', nsort:'date', order:{}, tabs:DEFAULT_TABS.map(([name, yomi = '', id], i) => ({id:id || 't' + i, name, yomi, color:'', star:false, updated:now - i*1000}))}; }
 function guide() { const now = Date.now(); return {id:'n-guide', tab:'t20', title:'NOTEsの使い方', yomi:'のーつのつかいかた', star:true, color:'', items:{}, created:now, updated:now, html:'<div>左の項目を選び、「スレッドを追加」でメモを書きます。試したらチェックを付けてみてください。</div><ul class="ck"><li>項目やスレッドを長押しして、上下にスワイプで入れ替える</li><li>鉛筆のボタンで、項目の名前・色・重要を変える</li><li>「読込」で写真やPDFを入れる</li><li>URLを長押しして、ボタンにする</li></ul><div>例 https://fonts.google.com</div><div>このスレッドは不要になったら削除できます。</div>'}; }
@@ -1183,22 +1278,23 @@ async function start() {
     const slow = setTimeout(() => bar('保存データにまだ接続できません。通信状態を確認してください。'), 10000);
     let got; try { got = await S.getPrefs(); } catch (e) { if (e?.code !== 'unavailable') throw e; await wait(900); got = await S.getPrefs(); } finally { clearTimeout(slow); }
     if (S === cloud) bar('');
+    if (!got?.tabs?.length && S === local && Sync.has()) { bar('Googleドライブから読み込んでいます'); try { await Sync.run(true); } catch (e) { console.error(e); } bar(''); got = await S.getPrefs(); }
     if (!got?.tabs?.length && S === local) {
       let seed = null; try { const res = await fetch('notes-backup.json', {cache:'no-store'}); if (res.ok) seed = await res.json(); } catch {}
       if (seed) { await importBackup(seed); return location.reload(); }
-      const d = dialog(`<h3>NOTEsへようこそ</h3><p>Claudeで使っていたメモを引き継ぐ場合は、書き出したバックアップファイルを読み込んでください。</p><div class="stack"><button class="k" data-v="imp">${ic('file')}バックアップを読み込む</button><button class="k" data-v="new">${ic('plus')}新しく始める</button></div>`);
+      const d = dialog(`<h3>NOTEsへようこそ</h3><p>ほかの端末でGoogleドライブと同期している場合は、Googleドライブから始めてください。初めての端末では、バックアップファイルを読み込みます。</p><div class="stack"><button class="k" data-v="gd">${ic('out')}Googleドライブから始める</button><button class="k" data-v="imp">${ic('file')}バックアップを読み込む</button><button class="k" data-v="new">${ic('plus')}新しく始める</button></div>`);
       d.addEventListener('cancel', e => e.preventDefault());
       d.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) d.done(b.dataset.v); });
-      if (await d.result === 'imp' && await pickBackup()) return location.reload();
+      const pick = await d.result; if (pick === 'gd') return Sync.login(); if (pick === 'imp' && await pickBackup()) return location.reload();
     }
-    if (got?.tabs?.length) P = got; else { const g = guide(); await S.setNote(g); await S.setPrefs(P); }
-    await S.watch(list => {
+    if (got?.tabs?.length) P = got; else { const g = guide(); g._m = 0; await local.op('notes', 'put', g, g.id); P._t = 0; await local.op('kv', 'put', P, 'prefs'); } // a fresh start never outranks what is already on Google Drive
+    await S.watch(onList = list => {
       const seen = new Set; for (const n of list) { if (!n?.id) continue; seen.add(n.id); if (S.pend?.has(n.id) || (cur?.id === n.id && (editing || dirty))) continue; const c = structuredClone(n); N.set(n.id, c); if (cur?.id === n.id && n.updated !== cur.updated) { cur = c; showNote(); } else if (cur?.id === n.id) { N.set(n.id, cur); } }
       for (const id of [...N.keys()]) if (!seen.has(id) && !S.pend?.has(id) && cur?.id !== id) N.delete(id);
       for (const id of seen) if (S.pend?.get(id)?.next === null) N.delete(id);
       if (ready) draw();
     });
-    ready = true; draw(); $('tabs').querySelector('.on')?.scrollIntoView({block:'nearest'});
+    ready = true; draw(); $('tabs').querySelector('.on')?.scrollIntoView({block:'nearest'}); Sync.boot();
   } catch (e) {
     console.error(e); $('tname').textContent = '接続できません'; bar(`接続エラー: ${e?.code || e?.message || e}`);
     $('threads').innerHTML = '<div class="none well">保存データを読み込めませんでした。通信状態を確認して、ページを開き直してください。保存済みの内容はそのまま残っています。</div>';

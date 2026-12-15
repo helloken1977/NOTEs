@@ -1,6 +1,6 @@
 /* NOTEs offline support: the app's own files are kept so it opens without a connection.
    Raise VERSION when you change any file, so phones fetch the new one. */
-const VERSION = 'notes-v1';
+const VERSION = 'notes-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'pdf-data.json', 'hira-500.woff', 'hira-700.woff', 'kana3-500.woff', 'kana3-700.woff', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
